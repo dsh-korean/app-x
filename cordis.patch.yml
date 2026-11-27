@@ -1,0 +1,24 @@
+# X (Twitter) bundle for DSH (@lyngmn/dsh-x).
+# It registers eight tools:
+#   x_status    who is connected, token expiry and today's spend
+#   x_profile   a profile by handle (yours by default)
+#   x_timeline  your home timeline (needs a user token)
+#   x_mentions  posts that mention you (the closest thing to notifications)
+#   x_search    recent search, last seven days
+#   x_thread    one post and the replies that share its conversation_id
+#   x_post      preview with its estimated cost, then publish text, a reply or images
+#   x_delete    preview, then delete one of your posts
+# OAuth 2.0 tokens live in the DSH credential store (X_OAUTH_TOKENS) and fall
+# back to ~/.dsh/dsh-x/tokens.json (0600). The Client ID is entered on this
+# plugin's page; the local callback server listens on 127.0.0.1 only.
+- insert:
+    - id: x
+      name: '@lyngmn/dsh-x'
+      config:
+        # OAuth 2.0 Client ID from console.x.com. Empty means "not connected".
+        clientId: ''
+        # Must match the callback registered on the X app (http://127.0.0.1:<port>/callback).
+        callbackPort: 8787
+        # Pay-per-use guard. Warns at 80%; hardStop blocks writes only when true.
+        monthlyBudgetUsd: 10
+        hardStop: false

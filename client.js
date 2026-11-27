@@ -1,0 +1,547 @@
+/**
+ * Browser half of the X bundle (@lyngmn/dsh-x).
+ *
+ * One card on the Plugins page:
+ * - a status line: connected handle (or "연결 필요") and this month's budget;
+ * - "계정 연결": the OAuth 2.0 Client ID, the connect link that opens the
+ *   plugin's loopback server, a check button and a two-step disconnect;
+ * - "비용": the monthly budget and the hard-stop switch (writes only);
+ * - Advanced: callback port and the maximum weighted text length;
+ * - the per-tool limits and prices.
+ *
+ * The Client ID is sent to /connect as a query parameter, so saving it applies
+ * without restarting DSH. Budget and port are read when the plugin starts.
+ */
+
+window.__ModuleLoader__.load({
+  id: '@lyngmn/dsh-x',
+  factory(require) {
+    const React = require('react')
+    const h = React.createElement
+    const NS = 'xSettings'
+    const REF = 'X_OAUTH_TOKENS'
+    const SETTINGS_NS = 'x'
+
+    const ko = {
+      statusConnected: '연결됨',
+      statusNeeded: '연결 필요',
+      statusChecking: '확인 중',
+      statusUnknown: '확인 못 함',
+      statusExpired: '토큰 만료',
+      budgetShort: '이번 달 예산',
+      accountTitle: '계정 연결',
+      intro: 'X 앱을 하나 만들고 OAuth 2.0 Client ID를 넣은 뒤 연결하세요. 콜백 주소는 아래 포트의 /callback으로 등록해야 합니다.',
+      clientIdLabel: 'OAuth 2.0 Client ID',
+      clientIdPlaceholder: '예: M1M5R3BMVy13QmpScXkzTUt5OE46MTpjaQ',
+      clientIdHint: 'console.x.com → 앱 → Keys and tokens의 Client ID입니다. 앱 유형은 Native App(공개 클라이언트)을 권장합니다.',
+      callbackHint: '콜백 등록 주소: http://127.0.0.1:{port}/callback',
+      connect: 'X에 연결',
+      connectSaved: '저장 후 연결할 수 있어요',
+      check: '연결 확인',
+      disconnect: '연결 해제',
+      disconnectConfirm: '저장된 토큰을 지울까요?',
+      disconnectConfirmAction: '지우기',
+      cancel: '취소',
+      save: '저장',
+      saving: '저장 중',
+      savedLabel: '저장됨',
+      budgetTitle: '비용',
+      budgetLabel: '월 예산 (달러)',
+      budgetHint: 'X API는 읽기·쓰기마다 과금합니다. 80%에서 경고하고, 하드 스톱을 켜면 쓰기만 막습니다. 0은 무제한입니다.',
+      hardStopLabel: '하드 스톱 (예산을 넘으면 쓰기 차단)',
+      advancedTitle: '고급',
+      portLabel: '콜백 포트',
+      portHint: '0이면 콜백 서버를 끕니다. 바꾸면 X 앱의 콜백 주소도 같이 바꿔야 합니다.',
+      weightedLabel: '글 최대 가중치',
+      weightedHint: '기본 280. X Premium 계정이면 더 높일 수 있습니다. 한글은 글자당 2로 셉니다.',
+      restartNote: '예산·포트·가중치는 DSH를 다시 시작해야 적용됩니다. Client ID는 저장하면 바로 연결에 쓰입니다.',
+      limitsTitle: '요청별 제한',
+      limit1: '글: 280 가중치(한글 140자), 사진 4장·장당 5MB, 인용 불가',
+      limit2: '게시 단가: 일반 $0.015, 링크 포함 $0.200, 대체 텍스트 장당 $0.005',
+      limit3: '타임라인·멘션: 최대 100건, 건당 $0.005',
+      limit4: '검색: 최근 7일, 최대 100건, 건당 $0.005',
+      limit5: '스레드: 글 1건 + conversation_id 검색, 건당 $0.005',
+      limit6: '프로필: 건당 $0.010, 내 계정 데이터는 $0.001',
+      limit7: '삭제: $0.010, 내가 쓴 글만',
+      limit8: 'X에는 알림 API가 없어 멘션으로 대체합니다',
+      readOnly: '설정을 쓸 수 없습니다',
+      settingsSaved: '저장했습니다',
+      settingsFailed: '저장하지 못했습니다',
+      settingsUnavailable: '설정 서비스를 쓸 수 없습니다',
+      clientIdRequired: 'Client ID를 먼저 저장해 주세요',
+      credentialsUnavailable: '자격 증명 저장소를 쓸 수 없습니다',
+      disconnectDone: '연결을 해제했습니다',
+      disconnectFailed: '연결을 해제하지 못했습니다',
+      connectFailed: '연결 상태를 확인하지 못했습니다',
+      budgetInvalid: '0 이상의 숫자를 넣어 주세요'
+    }
+
+    const en = {
+      statusConnected: 'Connected',
+      statusNeeded: 'Not connected',
+      statusChecking: 'Checking',
+      statusUnknown: 'Unknown',
+      statusExpired: 'Token expired',
+      budgetShort: 'Monthly budget',
+      accountTitle: 'Account',
+      intro: 'Create an X app, paste its OAuth 2.0 Client ID, then connect. Register the callback below on the app.',
+      clientIdLabel: 'OAuth 2.0 Client ID',
+      clientIdPlaceholder: 'e.g. M1M5R3BMVy13QmpScXkzTUt5OE46MTpjaQ',
+      clientIdHint: 'The Client ID under Keys and tokens at console.x.com. A Native App (public client) is recommended.',
+      callbackHint: 'Callback to register: http://127.0.0.1:{port}/callback',
+      connect: 'Connect X',
+      connectSaved: 'Save the Client ID first',
+      check: 'Check connection',
+      disconnect: 'Disconnect',
+      disconnectConfirm: 'Delete the saved tokens?',
+      disconnectConfirmAction: 'Delete',
+      cancel: 'Cancel',
+      save: 'Save',
+      saving: 'Saving',
+      savedLabel: 'Saved',
+      budgetTitle: 'Cost',
+      budgetLabel: 'Monthly budget (USD)',
+      budgetHint: 'X bills every read and write. Warns at 80%; hard stop blocks writes only. 0 means unlimited.',
+      hardStopLabel: 'Hard stop (block writes over budget)',
+      advancedTitle: 'Advanced',
+      portLabel: 'Callback port',
+      portHint: '0 turns the callback server off. Changing it means changing the app callback too.',
+      weightedLabel: 'Maximum weighted text',
+      weightedHint: '280 by default. X Premium accounts can raise it. Korean counts 2 per character.',
+      restartNote: 'Budget, port and weight apply after DSH restarts. The Client ID applies as soon as it is saved.',
+      limitsTitle: 'Limits per request',
+      limit1: 'Post: 280 weighted (140 Korean), 4 images of 5 MB, no quotes',
+      limit2: 'Post price: $0.015, $0.200 with a link, $0.005 per alt text',
+      limit3: 'Timeline and mentions: up to 100, $0.005 each',
+      limit4: 'Search: last 7 days, up to 100, $0.005 each',
+      limit5: 'Thread: one post plus a conversation_id search, $0.005 each',
+      limit6: 'Profile: $0.010; your own data costs $0.001',
+      limit7: 'Delete: $0.010, your own posts only',
+      limit8: 'X has no notification API, so mentions stand in',
+      readOnly: 'Settings are read-only',
+      settingsSaved: 'Saved',
+      settingsFailed: 'Could not save',
+      settingsUnavailable: 'Settings service unavailable',
+      clientIdRequired: 'Save a Client ID first',
+      credentialsUnavailable: 'Credential store unavailable',
+      disconnectDone: 'Disconnected',
+      disconnectFailed: 'Could not disconnect',
+      connectFailed: 'Could not read the connection',
+      budgetInvalid: 'Enter a number of 0 or more'
+    }
+
+    const color = {
+      primary: 'var(--dsw-alias-label-primary, #111827)',
+      secondary: 'var(--dsw-alias-label-secondary, #374151)',
+      tertiary: 'var(--dsw-alias-label-tertiary, #4b5563)',
+      border: 'var(--dsw-alias-border-secondary, #d1d5db)',
+      divider: 'var(--dsw-alias-border-tertiary, #e5e7eb)',
+      base: 'var(--dsw-alias-bg-base, #fff)',
+      brand: 'var(--dsw-alias-brand-primary, #2563eb)',
+      link: 'var(--dsw-alias-link, #2563eb)',
+      success: 'var(--dsw-alias-label-success, #15803d)',
+      danger: 'var(--dsw-alias-label-danger, #b91c1c)'
+    }
+
+    const styles = {
+      card: { display: 'grid', gap: 20, maxWidth: 560, color: color.primary },
+      status: { margin: 0, fontSize: 12, lineHeight: 1.5, color: color.tertiary, wordBreak: 'keep-all', overflowWrap: 'anywhere' },
+      dot: { padding: '0 6px', color: color.tertiary },
+      section: { display: 'grid', gap: 10, paddingTop: 16, borderTop: `1px solid ${color.divider}` },
+      sectionTitle: { margin: 0, fontSize: 13, fontWeight: 600, lineHeight: 1.5, color: color.primary, wordBreak: 'keep-all' },
+      field: { display: 'grid', gap: 4 },
+      fieldLabel: { fontSize: 12, fontWeight: 500, lineHeight: 1.5, color: color.secondary, wordBreak: 'keep-all' },
+      input: {
+        width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 40,
+        padding: '8px 10px', borderRadius: 6, border: `1px solid ${color.tertiary}`,
+        background: color.base, color: color.primary, fontSize: 14
+      },
+      number: {
+        width: 140, boxSizing: 'border-box', minHeight: 40,
+        padding: '8px 10px', borderRadius: 6, border: `1px solid ${color.tertiary}`,
+        background: color.base, color: color.primary, fontSize: 14
+      },
+      checkboxRow: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 },
+      checkbox: { width: 16, height: 16, margin: 0 },
+      hint: { margin: 0, fontSize: 12, lineHeight: 1.5, color: color.tertiary, wordBreak: 'keep-all', overflowWrap: 'break-word' },
+      details: { margin: 0, paddingTop: 16, borderTop: `1px solid ${color.divider}`, fontSize: 12, lineHeight: 1.6 },
+      summary: { cursor: 'pointer', fontWeight: 500, fontSize: 12, color: color.secondary, minHeight: 32, width: 'fit-content', lineHeight: '32px', wordBreak: 'keep-all' },
+      detailsBody: { display: 'grid', gap: 12, paddingTop: 8 },
+      actions: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+      primary: { minHeight: 40, padding: '0 16px', borderRadius: 6, border: '1px solid transparent', background: color.brand, color: '#fff', fontSize: 14, fontWeight: 500, cursor: 'pointer' },
+      outline: { minHeight: 40, padding: '0 14px', borderRadius: 6, border: `1px solid ${color.secondary}`, background: 'transparent', color: color.primary, fontSize: 14, cursor: 'pointer' },
+      secondarySmall: { minHeight: 36, padding: '0 10px', borderRadius: 6, border: `1px solid ${color.border}`, background: 'transparent', color: color.secondary, fontSize: 12, cursor: 'pointer' },
+      dangerSmall: { minHeight: 36, padding: '0 10px', borderRadius: 6, border: `1px solid ${color.danger}`, background: 'transparent', color: color.danger, fontSize: 12, cursor: 'pointer' },
+      linkButton: { display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderRadius: 6, border: `1px solid ${color.secondary}`, color: color.primary, textDecoration: 'none', fontSize: 14 },
+      linkDisabled: { display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 14px', borderRadius: 6, border: `1px solid ${color.border}`, color: color.tertiary, textDecoration: 'none', fontSize: 14 },
+      success: { margin: 0, fontSize: 12, lineHeight: 1.5, color: color.success, wordBreak: 'keep-all', overflowWrap: 'break-word' },
+      danger: { margin: 0, fontSize: 12, lineHeight: 1.5, color: color.danger, wordBreak: 'keep-all', overflowWrap: 'break-word' },
+      limits: { margin: '6px 0 0', paddingLeft: 18, display: 'grid', gap: 4, wordBreak: 'keep-all', overflowWrap: 'break-word' },
+      limitKeys: ['limit1', 'limit2', 'limit3', 'limit4', 'limit5', 'limit6', 'limit7', 'limit8']
+    }
+
+    function fill(template, vars) {
+      return String(template).replace(/\{(\w+)\}/gu, (match, name) => (vars[name] === undefined ? match : String(vars[name])))
+    }
+
+    function withDetail(text, error) {
+      const detail = String(error?.message ?? '').trim()
+      return detail === '' ? text : `${text}: ${detail}`
+    }
+
+    function disabledStyle(style, disabled) {
+      return disabled ? { ...style, opacity: 0.55, cursor: 'not-allowed' } : style
+    }
+
+    function toneStyle(tone) {
+      return tone === 'danger' ? styles.danger : styles.success
+    }
+
+    function formFromSettings(value) {
+      const budget = Number(value?.monthlyBudgetUsd)
+      const port = Number(value?.callbackPort)
+      const weighted = Number(value?.maxWeighted)
+      return {
+        clientId: typeof value?.clientId === 'string' ? value.clientId : '',
+        monthlyBudgetUsd: Number.isFinite(budget) ? String(budget) : '10',
+        hardStop: value?.hardStop === true,
+        callbackPort: Number.isFinite(port) ? String(port) : '8787',
+        maxWeighted: Number.isFinite(weighted) ? String(weighted) : '280'
+      }
+    }
+
+    function settingsPatch(form) {
+      const budget = Number(form?.monthlyBudgetUsd)
+      const port = Number(form?.callbackPort)
+      const weighted = Number(form?.maxWeighted)
+      return {
+        clientId: String(form?.clientId ?? '').trim(),
+        monthlyBudgetUsd: Number.isFinite(budget) && budget >= 0 ? budget : 10,
+        hardStop: form?.hardStop === true,
+        callbackPort: Number.isInteger(port) && port >= 0 && port <= 65535 ? port : 8787,
+        maxWeighted: Number.isFinite(weighted) && weighted >= 1 ? Math.trunc(weighted) : 280
+      }
+    }
+
+    async function readBundleSettings(settings) {
+      if (!settings || typeof settings.describe !== 'function') return null
+      const response = await settings.describe()
+      if (!response?.ok) return null
+      const namespaces = Array.isArray(response.value?.namespaces) ? response.value.namespaces : []
+      const own = namespaces.find((entry) => String(entry?.ns) === SETTINGS_NS) ??
+        namespaces.find((entry) => entry?.value && ('clientId' in entry.value || 'monthlyBudgetUsd' in entry.value))
+      if (own === undefined) return null
+      return {
+        ns: String(own.ns),
+        revision: own.revision,
+        value: own.value ?? {},
+        writable: response.value?.writable !== false
+      }
+    }
+
+    async function readTokens(credentials) {
+      if (!credentials || typeof credentials.resolve !== 'function') {
+        return { phase: 'unavailable', connected: false, writable: false }
+      }
+      try {
+        const hit = await credentials.resolve(REF)
+        const raw = typeof hit?.value === 'string' ? hit.value : ''
+        if (raw === '') return { phase: 'ready', connected: false, writable: true, handle: '', expiresAt: '' }
+        const parsed = JSON.parse(raw)
+        return {
+          phase: 'ready',
+          connected: true,
+          writable: true,
+          handle: typeof parsed?.handle === 'string' ? parsed.handle : '',
+          expiresAt: typeof parsed?.expiresAt === 'number' ? new Date(parsed.expiresAt).toISOString() : '',
+          expired: typeof parsed?.expiresAt === 'number' ? parsed.expiresAt <= Date.now() : false
+        }
+      } catch {
+        return { phase: 'error', connected: false, writable: false }
+      }
+    }
+
+    function connectUrl(saved) {
+      const port = Number(saved?.callbackPort)
+      const clientId = String(saved?.clientId ?? '').trim()
+      if (clientId === '' || !Number.isInteger(port) || port <= 0) return ''
+      return `http://127.0.0.1:${port}/connect?client_id=${encodeURIComponent(clientId)}`
+    }
+
+    function stateLabel(connection, t) {
+      if (connection?.phase === 'checking') return t('statusChecking')
+      if (connection?.phase !== 'ready') return t('statusUnknown')
+      if (connection?.connected !== true) return t('statusNeeded')
+      return t('statusConnected')
+    }
+
+    function LoginCard(props) {
+      const t = typeof props.t === 'function' ? props.t : (key) => ko[key] ?? key
+      const credentials = props.credentials
+      const settings = props.settings
+      const [connection, setConnection] = React.useState({ phase: 'checking', connected: false })
+      const [saved, setSaved] = React.useState(formFromSettings({}))
+      const [form, setForm] = React.useState(formFromSettings({}))
+      const [settingsWritable, setSettingsWritable] = React.useState(true)
+      const [busy, setBusy] = React.useState(null)
+      const [message, setMessage] = React.useState(null)
+      const [confirming, setConfirming] = React.useState(false)
+
+      const working = busy !== null
+      const dirty = JSON.stringify(settingsPatch(form)) !== JSON.stringify(settingsPatch(saved))
+      const url = connectUrl(saved)
+
+      const reload = React.useCallback(async () => {
+        const info = await readBundleSettings(settings)
+        if (info !== null) {
+          setSaved(formFromSettings(info.value))
+          setForm((current) => (dirty ? current : formFromSettings(info.value)))
+          setSettingsWritable(info.writable)
+        }
+        const tokens = await readTokens(credentials)
+        setConnection(tokens)
+      }, [credentials, settings])
+
+      React.useEffect(() => {
+        let alive = true
+        void reload().catch((error) => {
+          if (!alive) return
+          setConnection({ phase: 'error', connected: false, writable: false })
+          setMessage({ tone: 'danger', text: withDetail(t('connectFailed'), error) })
+        })
+        return () => {
+          alive = false
+        }
+      }, [reload, t])
+
+      const onSave = async () => {
+        setBusy('save')
+        setMessage(null)
+        try {
+          if (!settingsWritable) throw new Error(t('readOnly'))
+          if (typeof settings?.update !== 'function') throw new Error(t('settingsUnavailable'))
+          const latest = await readBundleSettings(settings)
+          if (latest === null) throw new Error(t('settingsUnavailable'))
+          if (!latest.writable) throw new Error(t('readOnly'))
+          const patch = settingsPatch(form)
+          const response = await settings.update(latest.ns, patch, latest.revision)
+          if (response && response.ok === false) throw new Error(response.error?.message ?? '')
+          setSaved(formFromSettings(patch))
+          setMessage({ tone: 'success', text: t('settingsSaved') })
+        } catch (error) {
+          setMessage({ tone: 'danger', text: withDetail(t('settingsFailed'), error) })
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const onCheck = async () => {
+        setBusy('check')
+        setMessage(null)
+        try {
+          const tokens = await readTokens(credentials)
+          setConnection(tokens)
+          setMessage(tokens.connected
+            ? { tone: 'success', text: tokens.handle === '' ? t('statusConnected') : `@${tokens.handle}` }
+            : { tone: 'danger', text: t('statusNeeded') })
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const onDisconnect = async () => {
+        if (!confirming) {
+          setConfirming(true)
+          return
+        }
+        setBusy('disconnect')
+        setMessage(null)
+        try {
+          if (!credentials || typeof credentials.unset !== 'function') throw new Error(t('credentialsUnavailable'))
+          const response = await credentials.unset(REF)
+          if (response && response.ok === false) throw new Error(response.message ?? '')
+          setConnection({ phase: 'ready', connected: false, writable: true })
+          setConfirming(false)
+          setMessage({ tone: 'success', text: t('disconnectDone') })
+        } catch (error) {
+          setMessage({ tone: 'danger', text: withDetail(t('disconnectFailed'), error) })
+        } finally {
+          setBusy(null)
+        }
+      }
+
+      const statusText = stateLabel(connection, t)
+      const budgetText = `${t('budgetShort')} $${saved.monthlyBudgetUsd}`
+      const expires = connection?.expiresAt
+        ? new Date(connection.expiresAt).toLocaleString()
+        : ''
+
+      return h('div', { style: styles.card },
+        h('p', { style: styles.status },
+          `X · ${statusText}`,
+          connection?.connected && connection.handle ? ` (@${connection.handle})` : '',
+          h('span', { style: styles.dot }, '·'),
+          budgetText,
+          expires ? ` · ${expires}` : ''
+        ),
+
+        h('section', { style: styles.section },
+          h('h3', { style: styles.sectionTitle }, t('accountTitle')),
+          h('p', { style: styles.hint }, t('intro')),
+          h('div', { style: styles.field },
+            h('label', { htmlFor: 'x-client-id', style: styles.fieldLabel }, t('clientIdLabel')),
+            h('input', {
+              id: 'x-client-id',
+              type: 'text',
+              autoComplete: 'off',
+              spellCheck: false,
+              value: form.clientId,
+              placeholder: t('clientIdPlaceholder'),
+              disabled: working || !settingsWritable,
+              onChange: (event) => setForm((current) => ({ ...current, clientId: event.target.value })),
+              style: disabledStyle(styles.input, working || !settingsWritable)
+            }),
+            h('p', { style: styles.hint }, t('clientIdHint')),
+            h('p', { style: styles.hint }, fill(t('callbackHint'), { port: saved.callbackPort }))
+          ),
+          h('div', { style: styles.actions },
+            h('button', {
+              type: 'button',
+              onClick: onSave,
+              disabled: working || !settingsWritable,
+              style: disabledStyle(styles.primary, working || !settingsWritable)
+            }, busy === 'save' ? t('saving') : t('save')),
+            url === ''
+              ? h('span', { style: styles.linkDisabled }, t('connectSaved'))
+              : h('a', {
+                  href: url,
+                  target: '_blank',
+                  rel: 'noreferrer',
+                  style: styles.linkButton
+                }, t('connect')),
+            h('button', {
+              type: 'button',
+              onClick: onCheck,
+              disabled: working,
+              style: disabledStyle(styles.secondarySmall, working)
+            }, t('check')),
+            h('button', {
+              type: 'button',
+              onClick: onDisconnect,
+              disabled: working || (connection?.connected !== true && !confirming),
+              style: disabledStyle(confirming ? styles.dangerSmall : styles.secondarySmall, working || (connection?.connected !== true && !confirming))
+            }, confirming ? t('disconnectConfirmAction') : t('disconnect')),
+            confirming
+              ? h('button', {
+                  type: 'button',
+                  onClick: () => setConfirming(false),
+                  disabled: working,
+                  style: disabledStyle(styles.secondarySmall, working)
+                }, t('cancel'))
+              : null
+          ),
+          confirming ? h('p', { style: styles.hint }, t('disconnectConfirm')) : null,
+          dirty ? h('p', { style: styles.hint }, t('restartNote')) : null,
+          message === null ? null : h('p', {
+            role: message.tone === 'danger' ? 'alert' : 'status',
+            style: toneStyle(message.tone)
+          }, message.text)
+        ),
+
+        h('section', { style: styles.section },
+          h('h3', { style: styles.sectionTitle }, t('budgetTitle')),
+          h('div', { style: styles.field },
+            h('label', { htmlFor: 'x-budget', style: styles.fieldLabel }, t('budgetLabel')),
+            h('input', {
+              id: 'x-budget',
+              type: 'number',
+              min: 0,
+              step: 1,
+              inputMode: 'decimal',
+              value: form.monthlyBudgetUsd,
+              disabled: working || !settingsWritable,
+              onChange: (event) => setForm((current) => ({ ...current, monthlyBudgetUsd: event.target.value })),
+              style: disabledStyle(styles.number, working || !settingsWritable)
+            })
+          ),
+          h('label', { style: styles.checkboxRow },
+            h('input', {
+              type: 'checkbox',
+              checked: form.hardStop,
+              disabled: working || !settingsWritable,
+              onChange: (event) => setForm((current) => ({ ...current, hardStop: event.target.checked })),
+              style: styles.checkbox
+            }),
+            t('hardStopLabel')
+          ),
+          h('p', { style: styles.hint }, t('budgetHint'))
+        ),
+
+        h('details', { style: styles.details },
+          h('summary', { style: styles.summary }, t('advancedTitle')),
+          h('div', { style: styles.detailsBody },
+            h('div', { style: styles.field },
+              h('label', { htmlFor: 'x-port', style: styles.fieldLabel }, t('portLabel')),
+              h('input', {
+                id: 'x-port',
+                type: 'number',
+                min: 0,
+                max: 65535,
+                step: 1,
+                value: form.callbackPort,
+                disabled: working || !settingsWritable,
+                onChange: (event) => setForm((current) => ({ ...current, callbackPort: event.target.value })),
+                style: disabledStyle(styles.number, working || !settingsWritable)
+              }),
+              h('p', { style: styles.hint }, t('portHint'))
+            ),
+            h('div', { style: styles.field },
+              h('label', { htmlFor: 'x-weighted', style: styles.fieldLabel }, t('weightedLabel')),
+              h('input', {
+                id: 'x-weighted',
+                type: 'number',
+                min: 1,
+                step: 1,
+                value: form.maxWeighted,
+                disabled: working || !settingsWritable,
+                onChange: (event) => setForm((current) => ({ ...current, maxWeighted: event.target.value })),
+                style: disabledStyle(styles.number, working || !settingsWritable)
+              }),
+              h('p', { style: styles.hint }, t('weightedHint'))
+            ),
+            h('p', { style: styles.hint }, t('restartNote'))
+          )
+        ),
+
+        h('details', { style: styles.details },
+          h('summary', { style: styles.summary }, t('limitsTitle')),
+          h('ul', { style: styles.limits }, styles.limitKeys.map((key) => h('li', { key }, t(key))))
+        )
+      )
+    }
+
+    return {
+      inject: ['slots', 'locale', 'remote', 'remote.credentials', 'remote.settings'],
+      testing: {
+        formFromSettings,
+        settingsPatch,
+        readBundleSettings,
+        readTokens,
+        connectUrl,
+        stateLabel,
+        LoginCard,
+        dictionaries: { ko, en }
+      },
+      apply(ctx) {
+        const t = typeof ctx.locale?.bind === 'function' ? ctx.locale.bind(NS) : (key) => key
+        ctx.effect(() => ctx.locale.register(NS, { ko, en }), 'x: dictionaries')
+        ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
+          name: 'plugins.bundle.config',
+          key: '@lyngmn/dsh-x',
+          locale: NS,
+          inject: () => ({ credentials: ctx.remote.credentials, settings: ctx.remote.settings })
+        }, LoginCard))
+      }
+    }
+  }
+})
