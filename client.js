@@ -630,7 +630,8 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // 제작자: 이 플러그인 상세 화면과 구성 요소 줄 화면 맨 아래에 DSH Korean 구역과 제작자 이름·연락처를 보여 준다.
+    // 제작자: 이 플러그인 상세 화면과 구성 요소 줄 화면 맨 아래에 DSH Korean 구역과 제작자 이름·연락처를 보여 주고,
+    // DSH의 소스 구역에는 이 앱의 저장소·릴리스 주소 줄을 붙인다.
     const MAKER_NS = 'xMaker'
     // 한국어 화면은 한글 이름 뒤에 한자를, 다른 언어 화면은 그 언어로 쓴 이름 뒤에 한글 본명을 둔다.
     const MAKER_LINKS = [
@@ -644,15 +645,24 @@ window.__ModuleLoader__.load({
       { label: 'GitHub', text: '@dsh-korean', href: 'https://github.com/dsh-korean' },
       { label: 'Discord' }
     ]
+    // 공개 저장소와 지금 판의 릴리스. 판을 모르면 릴리스 목록으로 간다.
+    const REPO = 'https://github.com/dsh-korean/app-x'
+    const sourceLinks = (version) => [
+      { key: 'repository', text: 'dsh-korean/app-x', href: REPO },
+      version ? { key: 'releases', text: `v${version}`, href: `${REPO}/releases/tag/v${version}` } : { key: 'releases', text: 'dsh-korean/app-x/releases', href: `${REPO}/releases` }
+    ]
     const MAKER_TEXT = {
-      en: { title: 'Maker', name: 'Name', maker: 'Youngmin Lee (이영민)' },
-      zh: { title: '开发者', name: '名字', maker: '李荣敏 (이영민)' },
-      ko: { title: '제작자', name: '이름', maker: '이영민 (李榮敏)' },
-      ja: { title: '制作者', name: '名前', maker: '李栄敏 (이영민)' },
-      'zh-TW': { title: '開發者', name: '名字', maker: '李榮敏 (이영민)' }
+      en: { title: 'Maker', name: 'Name', maker: 'Youngmin Lee (이영민)', source: 'Source', repository: 'Repository', releases: 'Releases' },
+      zh: { title: '开发者', name: '名字', maker: '李荣敏 (이영민)', source: '来源', repository: '仓库', releases: '发行版本' },
+      ko: { title: '제작자', name: '이름', maker: '이영민 (李榮敏)', source: '소스', repository: '저장소', releases: '릴리스' },
+      ja: { title: '制作者', name: '名前', maker: '李栄敏 (이영민)', source: 'ソース', repository: 'リポジトリ', releases: 'リリース' },
+      'zh-TW': { title: '開發者', name: '名字', maker: '李榮敏 (이영민)', source: '來源', repository: '儲存庫', releases: '發行版本' }
     }
     // 상세 화면 "소스" 구역과 같은 간격·선·글자 크기를 쓴다.
     const MAKER_STYLE = `
+.dshsource-link{display:inline-flex;align-items:center;min-height:44px;color:var(--dsw-alias-link,#2563eb);text-decoration:none;overflow-wrap:anywhere}
+.dshsource-link:hover{text-decoration:underline}
+.dshsource-link:focus-visible{outline:2px solid var(--dsw-alias-link,#2563eb);outline-offset:2px;border-radius:4px}
 .dshmaker{display:flex;flex-direction:column;gap:12px}
 .dshmaker-title{margin:0;font-size:14px;line-height:20px;font-weight:500}
 .dshmaker-facts{margin:0}
@@ -684,6 +694,32 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // DSH 소스 구역(코드 소스·현재 버전)에는 플러그인이 줄을 더할 자리가 없어, 그 목록에 포털로 줄을 붙인다.
+    // DSH 화면이 바뀌어 소스 구역을 못 찾으면 같은 줄을 따로 그린다.
+    function SourceRows({ subject, t }) {
+      const pkg = subject?.kind === 'bundle' && subject.pkg?.name === '@dsh-korean/app-x' ? subject.pkg : undefined
+      const [target, setTarget] = React.useState(undefined)
+      React.useLayoutEffect(() => {
+        if (pkg === undefined) return
+        const page = [...document.querySelectorAll('[data-plugin-detail]')].find((node) => node.getAttribute('data-plugin-detail') === pkg.name)
+        setTarget(page?.querySelector('[data-plugin-source] dl') ?? false)
+      }, [pkg?.name, pkg?.version])
+      if (pkg === undefined || target === undefined) return null
+      const rows = sourceLinks(pkg.version).map((link) => h(
+        'div',
+        { key: link.key, 'data-dsh-source': link.key },
+        h('dt', null, t(link.key)),
+        h('dd', null, h('a', { className: 'dshsource-link', href: link.href, target: '_blank', rel: 'noreferrer', 'aria-label': `${t(link.key)} ${link.text}` }, `${link.text} ↗`))
+      ))
+      if (target) return require('react-dom').createPortal(rows, target)
+      return h(
+        'section',
+        { className: 'dshmaker', 'data-dsh-source-fallback': '' },
+        h('h4', { className: 'dshmaker-title' }, t('source')),
+        h('dl', { className: 'dshmaker-facts' }, rows)
+      )
+    }
+
     function MakerSection({ subject, t }) {
       if (!ownPage(subject)) return null
       return h(
@@ -711,6 +747,12 @@ window.__ModuleLoader__.load({
       }, 'x: maker styles')
       ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
         name: 'plugins.detail.section',
+        id: 'x-source',
+        order: 998,
+        locale: MAKER_NS
+      }, SourceRows))
+      ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
+        name: 'plugins.detail.section',
         id: 'x-community',
         order: 999
       }, CommunitySection))
@@ -725,6 +767,8 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'remote', 'remote.credentials', 'remote.settings'],
       testing: {
+        SourceRows,
+        sourceLinks,
         CommunitySection,
         COMMUNITY_LINKS,
         MakerSection,

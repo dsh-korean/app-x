@@ -6,12 +6,10 @@ X·DeepSeek 공식 플러그인이 아니에요.
 
 ## 설치
 
-저장소를 받아 필요한 패키지를 내려받은 뒤 DSH에 붙입니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다).
+GitHub에서 이 판을 DSH에 바로 받습니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다). 플러그인이 쓰는 npm 패키지도 함께 받고, 플러그인 상세 화면 **코드 소스**에 이 GitHub 주소가 보입니다.
 
 ```bash
-git clone https://github.com/dsh-korean/app-x.git ~/dsh-app-x
-cd ~/dsh-app-x && npm install --omit=dev
-dsh plugin --profile desktop add link:$HOME/dsh-app-x
+dsh plugin --profile desktop add github:dsh-korean/app-x#v0.3.6
 ```
 
 설치 후 DSH를 다시 시작하면 플러그인 페이지에 **X (Twitter)** 카드가 생깁니다.
