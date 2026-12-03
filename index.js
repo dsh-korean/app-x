@@ -3,6 +3,7 @@ import z from '@deepseek-ai/schemastery'
 import { startAuthServer } from './lib/auth-server.js'
 import { Auth, TokenStore } from './lib/auth.js'
 import { Cache } from './lib/cache.js'
+import { callbackUrl } from './lib/constants.js'
 import { Budget, Ledger } from './lib/cost.js'
 import { createExecutor } from './lib/execute.js'
 import { Http } from './lib/http.js'
@@ -12,6 +13,8 @@ import { Audit, defaultDataDir } from './lib/store.js'
 import { createTools } from './lib/tools.js'
 
 export const name = 'x'
+/** Same-origin route the settings card reads to show whether the login helper is up. */
+export const AUTH_STATUS_PATH = '/api/dsh-app-x/auth-server'
 export const inject = ['tools']
 
 /**
@@ -88,31 +91,54 @@ export function apply(ctx, config = {}) {
   }
 
   // The settings card links to http://127.0.0.1:<port>/connect. The server stays
-  // on loopback and closes with the plugin.
+  // on loopback and closes with the plugin. Its state (never tokens) is served
+  // to the card so a busy port shows up there instead of only in the log.
+  const port = settings.callbackPort
+  const serverStatus = {
+    state: port > 0 ? 'starting' : 'off',
+    port,
+    callbackUrl: port > 0 ? callbackUrl(port) : '',
+    message: ''
+  }
   let server = null
-  const starting = settings.callbackPort > 0
+  const ready = port > 0
     ? startAuthServer({
         auth,
-        port: settings.callbackPort,
+        port,
         identify: () => auth.identify(() => run('me', { skipCache: true })),
         logger: ctx.logger
       }).then((started) => {
         server = started
+        serverStatus.state = 'listening'
         return started
       }).catch((error) => {
-        ctx.logger?.warn?.(`x: auth server did not start: ${error?.message ?? error}`)
+        serverStatus.state = error?.code === 'PORT_IN_USE' ? 'port-in-use' : 'error'
+        serverStatus.message = String(error?.message ?? error)
+        ctx.logger?.warn?.(`x: auth server did not start: ${serverStatus.message}`)
         return null
       })
     : Promise.resolve(null)
 
   if (typeof ctx.effect === 'function') {
     ctx.effect(() => () => {
-      void starting.then((started) => started?.close?.()).catch(() => {})
+      void ready.then((started) => started?.close?.()).catch(() => {})
     }, 'x: auth server')
   }
 
+  if (typeof ctx.inject === 'function') {
+    ctx.inject(['connection'], (scope) => {
+      const route = async () => Response.json({ ...serverStatus }, { headers: { 'cache-control': 'no-store' } })
+      scope.effect(() => scope.connection.fetch.register({
+        path: AUTH_STATUS_PATH,
+        methods: ['GET'],
+        requestBody: 'buffered',
+        fetch: route
+      }), 'x: auth server status route')
+    })
+  }
+
   registerRoutingPrompt(ctx)
-  return { tools, auth, server }
+  return { tools, auth, server, ready }
 }
 
 function safeGet(ctx, key) {

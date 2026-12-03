@@ -7,10 +7,13 @@
  *   plugin's loopback server, a check button and a two-step disconnect;
  * - "비용": the monthly budget and the hard-stop switch (writes only);
  * - Advanced: callback port and the maximum weighted text length;
+ * - the callback address to register on X, with a copy button and a warning
+ *   when the loopback helper could not open its port;
  * - the per-tool limits and prices.
  *
  * The Client ID is sent to /connect as a query parameter, so saving it applies
  * without restarting DSH. Budget and port are read when the plugin starts.
+ * The helper's state comes from the Host route api/dsh-app-x/auth-server.
  */
 
 window.__ModuleLoader__.load({
@@ -21,6 +24,9 @@ window.__ModuleLoader__.load({
     const NS = 'xSettings'
     const REF = 'X_OAUTH_TOKENS'
     const SETTINGS_NS = 'x'
+    const AUTH_STATUS_ROUTE = 'api/dsh-app-x/auth-server'
+    const SERVER_STATES = ['starting', 'listening', 'port-in-use', 'off', 'error']
+    const DEFAULT_PORT = 8787
 
     const ko = {
       statusConnected: '연결됨',
@@ -30,11 +36,20 @@ window.__ModuleLoader__.load({
       statusExpired: '토큰 만료',
       budgetShort: '이번 달 예산',
       accountTitle: '계정 연결',
-      intro: 'X 앱을 하나 만들고 OAuth 2.0 Client ID를 넣은 뒤 연결하세요. 콜백 주소는 아래 포트의 /callback으로 등록해야 합니다.',
+      intro: 'X 앱을 하나 만들어 아래 콜백 주소를 등록하고, OAuth 2.0 Client ID를 넣은 뒤 연결하세요.',
       clientIdLabel: 'OAuth 2.0 Client ID',
       clientIdPlaceholder: '예: M1M5R3BMVy13QmpScXkzTUt5OE46MTpjaQ',
       clientIdHint: 'console.x.com → 앱 → Keys and tokens의 Client ID입니다. 앱 유형은 Native App(공개 클라이언트)을 권장합니다.',
-      callbackHint: '콜백 등록 주소: http://127.0.0.1:{port}/callback',
+      callbackLabel: 'X에 등록할 콜백 주소',
+      callbackHint: 'X 개발자 포털의 앱 설정 → User authentication settings → Callback URI에 글자 그대로 넣으세요. localhost가 아니라 127.0.0.1이어야 하고, 끝에 /를 붙이지 않아요.',
+      callbackSpare: '포트를 바꿀 때를 대비해 http://127.0.0.1:{next}/callback도 함께 등록해 두면 편해요. 앱 하나에 10개까지 등록할 수 있어요.',
+      copy: '복사',
+      copied: '콜백 주소를 복사했어요',
+      copyFailed: '복사하지 못했어요. 주소 칸을 눌러 직접 복사해 주세요',
+      portInUse: '포트 {port}을(를) 다른 프로그램이 쓰고 있어 로그인 도우미를 열지 못했어요. 고급에서 콜백 포트를 다른 번호(예: {next})로 바꿔 저장하고, X 개발자 포털의 콜백 주소도 같은 포트로 바꾼 뒤 DSH를 다시 시작하세요.',
+      serverOff: '콜백 포트가 0이라 로그인 도우미가 꺼져 있어요. 고급에서 포트를 정하고 DSH를 다시 시작하세요.',
+      restartNeeded: '콜백 포트를 {port}(으)로 바꿨어요. DSH를 다시 시작해야 새 포트로 연결할 수 있어요. X 개발자 포털의 콜백 주소도 위 주소로 바꿔 두세요.',
+      serverError: '로그인 도우미를 열지 못했어요: {message}',
       connect: 'X에 연결',
       connectSaved: '저장 후 연결할 수 있어요',
       check: '연결 확인',
@@ -51,7 +66,7 @@ window.__ModuleLoader__.load({
       hardStopLabel: '하드 스톱 (예산을 넘으면 쓰기 차단)',
       advancedTitle: '고급',
       portLabel: '콜백 포트',
-      portHint: '0이면 콜백 서버를 끕니다. 바꾸면 X 앱의 콜백 주소도 같이 바꿔야 합니다.',
+      portHint: '다른 프로그램이 이 포트를 쓰고 있으면 바꾸세요. 바꾸면 X 개발자 포털의 콜백 주소도 같이 바꿔야 해요. 0이면 로그인 도우미를 끕니다.',
       weightedLabel: '글 최대 가중치',
       weightedHint: '기본 280. X Premium 계정이면 더 높일 수 있습니다. 한글은 글자당 2로 셉니다.',
       restartNote: '예산·포트·가중치는 DSH를 다시 시작해야 적용됩니다. Client ID는 저장하면 바로 연결에 쓰입니다.',
@@ -84,11 +99,20 @@ window.__ModuleLoader__.load({
       statusExpired: 'Token expired',
       budgetShort: 'Monthly budget',
       accountTitle: 'Account',
-      intro: 'Create an X app, paste its OAuth 2.0 Client ID, then connect. Register the callback below on the app.',
+      intro: 'Create an X app, register the callback address below on it, paste its OAuth 2.0 Client ID, then connect.',
       clientIdLabel: 'OAuth 2.0 Client ID',
       clientIdPlaceholder: 'e.g. M1M5R3BMVy13QmpScXkzTUt5OE46MTpjaQ',
       clientIdHint: 'The Client ID under Keys and tokens at console.x.com. A Native App (public client) is recommended.',
-      callbackHint: 'Callback to register: http://127.0.0.1:{port}/callback',
+      callbackLabel: 'Callback address for X',
+      callbackHint: 'Paste it exactly into Callback URI under User authentication settings in the X developer portal. Use 127.0.0.1, not localhost, and no trailing slash.',
+      callbackSpare: 'In case you change the port later, also register http://127.0.0.1:{next}/callback. An app can hold up to 10.',
+      copy: 'Copy',
+      copied: 'Copied the callback address',
+      copyFailed: 'Could not copy. Select the address and copy it yourself',
+      portInUse: 'Another program is using port {port}, so the login helper could not start. Under Advanced, pick another callback port (e.g. {next}), save, change the callback in the X developer portal to match, then restart DSH.',
+      serverOff: 'The callback port is 0, so the login helper is off. Set a port under Advanced and restart DSH.',
+      restartNeeded: 'The callback port is now {port}. Restart DSH to connect on it, and change the callback in the X developer portal to the address above.',
+      serverError: 'The login helper could not start: {message}',
       connect: 'Connect X',
       connectSaved: 'Save the Client ID first',
       check: 'Check connection',
@@ -105,7 +129,7 @@ window.__ModuleLoader__.load({
       hardStopLabel: 'Hard stop (block writes over budget)',
       advancedTitle: 'Advanced',
       portLabel: 'Callback port',
-      portHint: '0 turns the callback server off. Changing it means changing the app callback too.',
+      portHint: 'Change it if another program uses this port, then change the callback in the X developer portal too. 0 turns the login helper off.',
       weightedLabel: 'Maximum weighted text',
       weightedHint: '280 by default. X Premium accounts can raise it. Korean counts 2 per character.',
       restartNote: 'Budget, port and weight apply after DSH restarts. The Client ID applies as soon as it is saved.',
@@ -160,6 +184,13 @@ window.__ModuleLoader__.load({
         width: 140, boxSizing: 'border-box', minHeight: 40,
         padding: '8px 10px', borderRadius: 6, border: `1px solid ${color.tertiary}`,
         background: color.base, color: color.primary, fontSize: 14
+      },
+      copyRow: { display: 'flex', alignItems: 'center', gap: 8 },
+      code: {
+        flex: '1 1 auto', minWidth: 0, boxSizing: 'border-box', minHeight: 40,
+        padding: '8px 10px', borderRadius: 6, border: `1px solid ${color.border}`,
+        background: 'transparent', color: color.primary, fontSize: 14,
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace'
       },
       checkboxRow: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 36 },
       checkbox: { width: 16, height: 16, margin: 0 },
@@ -268,6 +299,71 @@ window.__ModuleLoader__.load({
       return `http://127.0.0.1:${port}/connect?client_id=${encodeURIComponent(clientId)}`
     }
 
+    async function readServerStatus(fetchImpl = globalThis.fetch) {
+      try {
+        const response = await fetchImpl(AUTH_STATUS_ROUTE, { cache: 'no-store' })
+        if (!response?.ok) return null
+        const body = await response.json()
+        if (!SERVER_STATES.includes(body?.state)) return null
+        const port = Number(body.port)
+        return {
+          state: body.state,
+          port: Number.isInteger(port) ? port : 0,
+          callbackUrl: typeof body.callbackUrl === 'string' ? body.callbackUrl : '',
+          message: typeof body.message === 'string' ? body.message : ''
+        }
+      } catch {
+        // An older DSH without plugin routes: fall back to the saved port.
+        return null
+      }
+    }
+
+    /**
+     * What the account section shows: the callback to register (from the saved
+     * port), the connect link (from the port the helper really opened) and at
+     * most one problem. `server` is null when the helper's state is unknown.
+     */
+    function callbackView(saved, server) {
+      const raw = Number(saved?.callbackPort)
+      const port = Number.isInteger(raw) && raw >= 0 && raw <= 65535 ? raw : DEFAULT_PORT
+      const view = { callbackUrl: port > 0 ? `http://127.0.0.1:${port}/callback` : '', connectUrl: '', problem: null, port }
+      if (port === 0) return { ...view, problem: { key: 'serverOff', vars: {} } }
+      if (server === null || server === undefined) return { ...view, connectUrl: connectUrl({ ...saved, callbackPort: port }) }
+      if (server.port !== port) return { ...view, problem: { key: 'restartNeeded', vars: { port } } }
+      if (server.state === 'port-in-use') {
+        return { ...view, problem: { key: 'portInUse', vars: { port, next: port < 65535 ? port + 1 : port - 1 } } }
+      }
+      if (server.state === 'error') return { ...view, problem: { key: 'serverError', vars: { message: server.message } } }
+      if (server.state === 'off') return { ...view, problem: { key: 'serverOff', vars: {} } }
+      return { ...view, connectUrl: connectUrl({ ...saved, callbackPort: server.port }) }
+    }
+
+    function CallbackField({ t, view, onCopy }) {
+      const problem = view.problem === null
+        ? null
+        : h('p', { role: 'alert', style: styles.danger }, fill(t(view.problem.key), view.problem.vars))
+      if (view.callbackUrl === '') return h('div', { style: styles.field }, problem)
+      const next = view.port < 65535 ? view.port + 1 : view.port - 1
+      return h('div', { style: styles.field },
+        h('label', { htmlFor: 'x-callback-url', style: styles.fieldLabel }, t('callbackLabel')),
+        h('div', { style: styles.copyRow },
+          h('input', {
+            id: 'x-callback-url',
+            type: 'text',
+            readOnly: true,
+            spellCheck: false,
+            value: view.callbackUrl,
+            onFocus: (event) => event.target.select(),
+            style: styles.code
+          }),
+          h('button', { type: 'button', onClick: onCopy, style: styles.outline }, t('copy'))
+        ),
+        h('p', { style: styles.hint }, t('callbackHint')),
+        h('p', { style: styles.hint }, fill(t('callbackSpare'), { next })),
+        problem
+      )
+    }
+
     function stateLabel(connection, t) {
       if (connection?.phase === 'checking') return t('statusChecking')
       if (connection?.phase !== 'ready') return t('statusUnknown')
@@ -286,10 +382,12 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = React.useState(null)
       const [message, setMessage] = React.useState(null)
       const [confirming, setConfirming] = React.useState(false)
+      const [server, setServer] = React.useState(null)
 
       const working = busy !== null
       const dirty = JSON.stringify(settingsPatch(form)) !== JSON.stringify(settingsPatch(saved))
-      const url = connectUrl(saved)
+      const view = callbackView(saved, server)
+      const url = view.connectUrl
 
       const reload = React.useCallback(async () => {
         const info = await readBundleSettings(settings)
@@ -298,6 +396,7 @@ window.__ModuleLoader__.load({
           setForm((current) => (dirty ? current : formFromSettings(info.value)))
           setSettingsWritable(info.writable)
         }
+        setServer(await readServerStatus())
         const tokens = await readTokens(credentials)
         setConnection(tokens)
       }, [credentials, settings])
@@ -339,6 +438,7 @@ window.__ModuleLoader__.load({
         setBusy('check')
         setMessage(null)
         try {
+          setServer(await readServerStatus())
           const tokens = await readTokens(credentials)
           setConnection(tokens)
           setMessage(tokens.connected
@@ -346,6 +446,16 @@ window.__ModuleLoader__.load({
             : { tone: 'danger', text: t('statusNeeded') })
         } finally {
           setBusy(null)
+        }
+      }
+
+      const onCopy = async () => {
+        try {
+          if (typeof navigator?.clipboard?.writeText !== 'function') throw new Error('clipboard')
+          await navigator.clipboard.writeText(view.callbackUrl)
+          setMessage({ tone: 'success', text: t('copied') })
+        } catch {
+          setMessage({ tone: 'danger', text: t('copyFailed') })
         }
       }
 
@@ -401,9 +511,9 @@ window.__ModuleLoader__.load({
               onChange: (event) => setForm((current) => ({ ...current, clientId: event.target.value })),
               style: disabledStyle(styles.input, working || !settingsWritable)
             }),
-            h('p', { style: styles.hint }, t('clientIdHint')),
-            h('p', { style: styles.hint }, fill(t('callbackHint'), { port: saved.callbackPort }))
+            h('p', { style: styles.hint }, t('clientIdHint'))
           ),
+          h(CallbackField, { t, view, onCopy }),
           h('div', { style: styles.actions },
             h('button', {
               type: 'button',
@@ -412,7 +522,7 @@ window.__ModuleLoader__.load({
               style: disabledStyle(styles.primary, working || !settingsWritable)
             }, busy === 'save' ? t('saving') : t('save')),
             url === ''
-              ? h('span', { style: styles.linkDisabled }, t('connectSaved'))
+              ? h('span', { style: styles.linkDisabled }, saved.clientId.trim() === '' ? t('connectSaved') : t('connect'))
               : h('a', {
                   href: url,
                   target: '_blank',
@@ -590,6 +700,9 @@ window.__ModuleLoader__.load({
         readBundleSettings,
         readTokens,
         connectUrl,
+        readServerStatus,
+        callbackView,
+        CallbackField,
         stateLabel,
         LoginCard,
         dictionaries: { ko, en }
