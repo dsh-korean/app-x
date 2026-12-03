@@ -73,9 +73,9 @@ X는 앱마다 Website URL을 요구합니다. 개인용이면 `https://x.com` �
 
 **이영민** (@LYNGMN)
 
-| 어디 | 주소 |
+| 서비스 | 계정 |
 |---|---|
-| GitHub | [github.com/LYNGMN](https://github.com/LYNGMN) |
+| GitHub | [@LYNGMN](https://github.com/LYNGMN) |
 | X | [@LYNGMN](https://x.com/LYNGMN) |
 | Bluesky | [@dev.youngmin.kr](https://bsky.app/profile/dev.youngmin.kr) |
 
