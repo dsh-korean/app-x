@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "X (Twitter)",
+    "description": "Connecte à X (Twitter) via OAuth 2.0 pour lire le fil d'accueil, les mentions, profils, fils de discussion et la recherche récente, puis publier réponses et jusqu'à quatre images. X facture chaque lecture et écriture par requête : chaque publication affiche un aperçu et son coût estimé avant envoi. Limité à 280 caractères pondérés et 4 images de 5 Mo ; citations non prises en charge.\n\nCeci n'est pas un plugin officiel de X ou DeepSeek.",
+    "detail": "docs/DETAIL.fr.md"
+  }
+}

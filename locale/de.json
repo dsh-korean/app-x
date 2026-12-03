@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "X (Twitter)",
+    "description": "Verbindet über OAuth 2.0 mit X (Twitter), liest Timeline, Erwähnungen, Profile, Threads sowie aktuelle Suchen und postet Antworten und bis zu vier Bilder. X berechnet jeden Lese- und Schreibaufruf, daher wird vor dem Senden eine Vorschau mit geschätzten Kosten angezeigt. Maximal 280 gewichtete Zeichen und 4 Bilder zu je 5 MB; Zitat-Posts werden nicht unterstützt.\n\nKein offizielles Plugin von X oder DeepSeek.",
+    "detail": "docs/DETAIL.de.md"
+  }
+}

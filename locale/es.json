@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "X (Twitter)",
+    "description": "Conecta con X (Twitter) mediante OAuth 2.0 para leer tu cronología, menciones, perfiles, hilos y búsqueda reciente, y publicar respuestas y hasta cuatro imágenes. X cobra cada lectura y escritura por solicitud, por lo que cada publicación muestra vista previa y coste estimado antes de enviarse. Límite de 280 caracteres ponderados y 4 imágenes de 5 MB; sin citas.\n\nNo es un complemento oficial de X ni DeepSeek.",
+    "detail": "docs/DETAIL.es.md"
+  }
+}
