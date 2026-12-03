@@ -1,15 +1,16 @@
-# dsh-app-x
+# X (Twitter)
 
-X(트위터)를 DSH 도구로 쓰는 플러그인입니다. OAuth 2.0으로 계정을 연결하면 홈 타임라인·멘션·프로필·스레드·최근 검색을 읽고, 답글이나 사진을 붙인 글을 게시할 수 있습니다. X API는 요청마다 과금하므로 **게시 전에 예상 비용을 미리보기로 보여 주고, 확인을 받은 뒤에만 전송**합니다.
+X(트위터)를 DeepSeek Harness(DSH) 도구로 쓰는 플러그인 `@dsh-korean/app-x`입니다. OAuth 2.0으로 계정을 연결하면 홈 타임라인·멘션·프로필·스레드·최근 검색을 읽고, 답글이나 사진을 붙인 글을 게시할 수 있습니다. X API는 요청마다 과금하므로 **게시 전에 예상 비용을 미리보기로 보여 주고, 확인을 받은 뒤에만 전송**합니다.
 
 X·DeepSeek 공식 플러그인이 아니에요.
 
 ## 설치
 
-저장소를 받아 DSH에 붙입니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다).
+저장소를 받아 필요한 패키지를 내려받은 뒤 DSH에 붙입니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다).
 
 ```bash
 git clone https://github.com/dsh-korean/app-x.git ~/dsh-app-x
+cd ~/dsh-app-x && npm install --omit=dev
 dsh plugin --profile desktop add link:$HOME/dsh-app-x
 ```
 
@@ -61,28 +62,23 @@ X는 앱마다 Website URL을 요구합니다. 개인용이면 `https://x.com` �
 ## 한계
 
 - **인용 게시**는 X가 Enterprise 플랜에만 허용합니다.
-- **동영상 업로드**는 청크 분할과 처리 상태 폴링이 필요해 v1에서 뺐습니다.
+- **동영상 업로드**는 청크 분할과 처리 상태 확인이 필요해 아직 지원하지 않습니다.
 - **알림 API가 없습니다.** 좋아요·리포스트·팔로우 알림은 볼 수 없습니다.
 - 검색은 최근 7일만 됩니다. 전체 아카이브는 유료 상위 기능입니다.
 - 같은 앱으로 두 클라이언트에서 로그인하면 X는 이전 승인을 폐기합니다. 앱을 하나만 쓰는 걸 권장합니다.
 - 콜백 서버는 `127.0.0.1`에만 열립니다. DSH와 같은 기기의 브라우저에서 연결해야 합니다.
 - 비용은 공식 단가표로 계산한 **예상값**입니다. 실제 청구는 X 개발자 콘솔이 기준입니다.
 
-## 개발
-
-```bash
-npm install
-npm test
-```
-
-테스트는 실제 X 호출 없이 HTTP·인증·비용·미리보기·카드 렌더를 확인합니다. 실제 게시 검증은 X 계정과 크레딧이 있어야 합니다.
-
 ## 만든이
 
-**이영민** (LYNGMN)
+**이영민** (@LYNGMN)
 
 | 어디 | 주소 |
 |---|---|
 | GitHub | [github.com/LYNGMN](https://github.com/LYNGMN) |
 | X | [@LYNGMN](https://x.com/LYNGMN) |
 | Bluesky | [@dev.youngmin.kr](https://bsky.app/profile/dev.youngmin.kr) |
+
+## 라이선스
+
+MIT. X 이름과 로고는 X Corp.의 것입니다.

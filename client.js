@@ -520,9 +520,71 @@ window.__ModuleLoader__.load({
       )
     }
 
+    // 만든이: 이 플러그인 상세 화면 맨 아래(소스 아래)에 만든이와 연락처를 보여 준다.
+    const MAKER_NS = 'xMaker'
+    const MAKER = '이영민 (@LYNGMN)'
+    const MAKER_LINKS = [
+      { label: 'GitHub', text: 'github.com/LYNGMN', href: 'https://github.com/LYNGMN' },
+      { label: 'X', text: '@LYNGMN', href: 'https://x.com/LYNGMN' },
+      { label: 'Bluesky', text: '@dev.youngmin.kr', href: 'https://bsky.app/profile/dev.youngmin.kr' }
+    ]
+    const MAKER_TEXT = { ko: { title: '만든이', name: '이름' }, en: { title: 'Maker', name: 'Name' } }
+    // 상세 화면 "소스" 구역과 같은 간격·선·글자 크기를 쓴다.
+    const MAKER_STYLE = `
+.dshmaker{display:flex;flex-direction:column;gap:12px}
+.dshmaker-title{margin:0;font-size:14px;line-height:20px;font-weight:500}
+.dshmaker-facts{margin:0}
+.dshmaker-facts div{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;padding:8px 2px;border-bottom:.5px solid var(--dsw-alias-border-l2)}
+.dshmaker-facts dt{flex:none;font-size:13px;line-height:20px;color:var(--dsw-alias-label-secondary)}
+.dshmaker-facts dd{min-width:0;margin:0;font-size:13px;line-height:20px;text-align:end;overflow-wrap:anywhere}
+.dshmaker-facts a{display:inline-flex;align-items:center;min-height:44px;color:var(--dsw-alias-link,#2563eb);text-decoration:none}
+.dshmaker-facts a:hover{text-decoration:underline}
+.dshmaker-facts a:focus-visible{outline:2px solid var(--dsw-alias-link,#2563eb);outline-offset:2px;border-radius:4px}
+`
+
+    function MakerSection({ subject, t }) {
+      if (subject?.kind !== 'bundle' || subject.pkg?.name !== '@dsh-korean/app-x') return null
+      return h(
+        'section',
+        { className: 'dshmaker', 'data-dsh-maker': '' },
+        h('h4', { className: 'dshmaker-title' }, t('title')),
+        h(
+          'dl',
+          { className: 'dshmaker-facts' },
+          h('div', null, h('dt', null, t('name')), h('dd', null, MAKER)),
+          MAKER_LINKS.map((link) => h(
+            'div',
+            { key: link.label },
+            h('dt', null, link.label),
+            h('dd', null, h('a', { href: link.href, target: '_blank', rel: 'noreferrer', 'aria-label': `${link.label} ${link.text}` }, `${link.text} ↗`))
+          ))
+        )
+      )
+    }
+
+    function showMaker(ctx) {
+      // 슬롯 자리가 없는 DSH에서는 그리지 않는다.
+      if (typeof ctx.slots?.inject !== "function" || typeof document === "undefined") return
+      ctx.effect(() => ctx.locale.register(MAKER_NS, MAKER_TEXT), 'x: maker dictionaries')
+      ctx.effect(() => {
+        const style = document.createElement('style')
+        style.textContent = MAKER_STYLE
+        document.head.append(style)
+        return () => style.remove()
+      }, 'x: maker styles')
+      ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
+        name: 'plugins.detail.section',
+        id: 'x-maker',
+        order: 1000,
+        locale: MAKER_NS
+      }, MakerSection))
+    }
+
     return {
       inject: ['slots', 'locale', 'remote', 'remote.credentials', 'remote.settings'],
       testing: {
+        MakerSection,
+        MAKER_LINKS,
         formFromSettings,
         settingsPatch,
         readBundleSettings,
@@ -533,6 +595,7 @@ window.__ModuleLoader__.load({
         dictionaries: { ko, en }
       },
       apply(ctx) {
+        showMaker(ctx)
         const t = typeof ctx.locale?.bind === 'function' ? ctx.locale.bind(NS) : (key) => key
         ctx.effect(() => ctx.locale.register(NS, { ko, en }), 'x: dictionaries')
         ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
