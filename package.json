@@ -1,6 +1,6 @@
 {
   "name": "@dsh-korean/app-x",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Connects to X (Twitter) with OAuth 2.0 and reads your home timeline, mentions, profiles, threads and recent search, then posts replies and up to four images. X bills every read and write per request, so each post is previewed with its estimated cost before it is sent. Text is limited to 280 weighted characters (140 Korean characters) and images to four of 5 MB each; quote posts are not supported. Not an official X or DeepSeek plugin.",
   "author": "이영민 (https://github.com/LYNGMN)",
