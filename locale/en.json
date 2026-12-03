@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "X (Twitter)",
-    "description": "Connects to X (Twitter) with OAuth 2.0 and reads your home timeline, mentions, profiles, threads and recent search, then posts replies and up to four images. X bills every read and write per request, so each post is previewed with its estimated cost before it is sent. Text is limited to 280 weighted characters (140 Korean characters) and images to four of 5 MB each; quote posts are not supported.\n\nNot an official X or DeepSeek plugin."
+    "description": "Connects to X (Twitter) with OAuth 2.0 and reads your home timeline, mentions, profiles, threads and recent search, then posts replies and up to four images. X bills every read and write per request, so each post is previewed with its estimated cost before it is sent. Text is limited to 280 weighted characters (140 Korean characters) and images to four of 5 MB each; quote posts are not supported.\n\nNot an official X or DeepSeek plugin.",
+    "detail": "docs/DETAIL.md"
   }
 }
