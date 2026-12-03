@@ -85,9 +85,16 @@ X는 앱마다 Website URL을 요구합니다. 개인용이면 `https://x.com` �
 - X 동의 화면에서 "Callback URL not approved"가 뜨면 X 개발자 포털에 등록한 주소가 카드의 콜백 주소와 한 글자라도 다른 것입니다.
 - 비용은 공식 단가표로 계산한 **예상값**입니다. 실제 청구는 X 개발자 콘솔이 기준입니다.
 
-## 만든이
+## DSH Korean
 
-**이영민** (@LYNGMN)
+| 서비스 | 계정 |
+|---|---|
+| GitHub | [@dsh-korean](https://github.com/dsh-korean) |
+| Discord | |
+
+## 제작자
+
+**이영민** (李榮敏)
 
 | 서비스 | 계정 |
 |---|---|

@@ -630,15 +630,27 @@ window.__ModuleLoader__.load({
       )
     }
 
-    // 만든이: 이 플러그인 상세 화면 맨 아래(소스 아래)에 만든이와 연락처를 보여 준다.
+    // 제작자: 이 플러그인 상세 화면과 구성 요소 줄 화면 맨 아래에 DSH Korean 구역과 제작자 이름·연락처를 보여 준다.
     const MAKER_NS = 'xMaker'
-    const MAKER = '이영민 (@LYNGMN)'
+    // 한국어 화면은 한글 이름 뒤에 한자를, 다른 언어 화면은 그 언어로 쓴 이름 뒤에 한글 본명을 둔다.
     const MAKER_LINKS = [
       { label: 'GitHub', text: '@LYNGMN', href: 'https://github.com/LYNGMN' },
       { label: 'X', text: '@LYNGMN', href: 'https://x.com/LYNGMN' },
       { label: 'Bluesky', text: '@dev.youngmin.kr', href: 'https://bsky.app/profile/dev.youngmin.kr' }
     ]
-    const MAKER_TEXT = { ko: { title: '만든이', name: '이름' }, en: { title: 'Maker', name: 'Name' } }
+    // DSH Korean: 이 플러그인을 내는 GitHub 단체와 커뮤니티. Discord는 아직 없어 주소 없이 자리만 둔다.
+    const COMMUNITY_TITLE = 'DSH Korean'
+    const COMMUNITY_LINKS = [
+      { label: 'GitHub', text: '@dsh-korean', href: 'https://github.com/dsh-korean' },
+      { label: 'Discord' }
+    ]
+    const MAKER_TEXT = {
+      en: { title: 'Maker', name: 'Name', maker: 'Youngmin Lee (이영민)' },
+      zh: { title: '开发者', name: '名字', maker: '李荣敏 (이영민)' },
+      ko: { title: '제작자', name: '이름', maker: '이영민 (李榮敏)' },
+      ja: { title: '制作者', name: '名前', maker: '李栄敏 (이영민)' },
+      'zh-TW': { title: '開發者', name: '名字', maker: '李榮敏 (이영민)' }
+    }
     // 상세 화면 "소스" 구역과 같은 간격·선·글자 크기를 쓴다.
     const MAKER_STYLE = `
 .dshmaker{display:flex;flex-direction:column;gap:12px}
@@ -652,8 +664,28 @@ window.__ModuleLoader__.load({
 .dshmaker-facts a:focus-visible{outline:2px solid var(--dsw-alias-link,#2563eb);outline-offset:2px;border-radius:4px}
 `
 
+    const ownPage = (subject) => (subject?.kind === 'bundle' || subject?.kind === 'row') && subject.pkg?.name === '@dsh-korean/app-x'
+    const linkRow = (link) => h(
+      'div',
+      { key: link.label },
+      h('dt', null, link.label),
+      h('dd', null, link.href
+        ? h('a', { href: link.href, target: '_blank', rel: 'noreferrer', 'aria-label': `${link.label} ${link.text}` }, `${link.text} ↗`)
+        : null)
+    )
+
+    function CommunitySection({ subject }) {
+      if (!ownPage(subject)) return null
+      return h(
+        'section',
+        { className: 'dshmaker', 'data-dsh-community': '' },
+        h('h4', { className: 'dshmaker-title' }, COMMUNITY_TITLE),
+        h('dl', { className: 'dshmaker-facts' }, COMMUNITY_LINKS.map(linkRow))
+      )
+    }
+
     function MakerSection({ subject, t }) {
-      if (subject?.kind !== 'bundle' || subject.pkg?.name !== '@dsh-korean/app-x') return null
+      if (!ownPage(subject)) return null
       return h(
         'section',
         { className: 'dshmaker', 'data-dsh-maker': '' },
@@ -661,13 +693,8 @@ window.__ModuleLoader__.load({
         h(
           'dl',
           { className: 'dshmaker-facts' },
-          h('div', null, h('dt', null, t('name')), h('dd', null, MAKER)),
-          MAKER_LINKS.map((link) => h(
-            'div',
-            { key: link.label },
-            h('dt', null, link.label),
-            h('dd', null, h('a', { href: link.href, target: '_blank', rel: 'noreferrer', 'aria-label': `${link.label} ${link.text}` }, `${link.text} ↗`))
-          ))
+          h('div', null, h('dt', null, t('name')), h('dd', null, t('maker'))),
+          MAKER_LINKS.map(linkRow)
         )
       )
     }
@@ -684,6 +711,11 @@ window.__ModuleLoader__.load({
       }, 'x: maker styles')
       ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
         name: 'plugins.detail.section',
+        id: 'x-community',
+        order: 999
+      }, CommunitySection))
+      ctx.slots.inject('plugins.detail.section', () => ctx.slots.register({
+        name: 'plugins.detail.section',
         id: 'x-maker',
         order: 1000,
         locale: MAKER_NS
@@ -693,6 +725,8 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots', 'locale', 'remote', 'remote.credentials', 'remote.settings'],
       testing: {
+        CommunitySection,
+        COMMUNITY_LINKS,
         MakerSection,
         MAKER_LINKS,
         formFromSettings,
