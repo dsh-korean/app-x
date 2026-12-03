@@ -1,9 +1,18 @@
 {
-  "name": "@lyngmn/dsh-x",
-  "version": "0.1.0",
+  "name": "@dsh-korean/app-x",
+  "version": "0.2.0",
   "private": true,
-  "description": "Connects to X (Twitter) with OAuth 2.0 and reads your home timeline, mentions, profiles, threads and recent search, then posts replies and up to four images. X bills every read and write per request, so each post is previewed with its estimated cost before it is sent. Text is limited to 280 weighted characters (140 Korean characters) and images to four of 5 MB each; quote posts are not supported. Not an official DeepSeek plugin.",
-  "author": "LYNGMN",
+  "description": "Connects to X (Twitter) with OAuth 2.0 and reads your home timeline, mentions, profiles, threads and recent search, then posts replies and up to four images. X bills every read and write per request, so each post is previewed with its estimated cost before it is sent. Text is limited to 280 weighted characters (140 Korean characters) and images to four of 5 MB each; quote posts are not supported. Not an official X or DeepSeek plugin.",
+  "author": "이영민 (https://github.com/LYNGMN)",
+  "license": "MIT",
+  "homepage": "https://github.com/dsh-korean/app-x#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dsh-korean/app-x.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dsh-korean/app-x/issues"
+  },
   "type": "module",
   "main": "index.js",
   "exports": {
@@ -11,6 +20,9 @@
     "./client": "./client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg",
+    "./x": "./index.js",
+    "./x/locale/*.json": "./x/locale/*.json",
+    "./x/icon": "./icon.svg",
     "./package.json": "./package.json"
   },
   "files": [
@@ -19,11 +31,11 @@
     "lib",
     "cordis.patch.yml",
     "locale/*.json",
+    "x/locale/*.json",
     "icon.svg",
     "README.md",
     "CHANGELOG.md"
   ],
-  "license": "MIT",
   "engines": {
     "node": ">=22.15"
   },

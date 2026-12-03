@@ -1,5 +1,10 @@
 # 변경 기록 — @dsh-korean/app-x
 
+## 0.2.0 — 2026-12-03
+
+- 패키지 이름이 `@dsh-korean/app-x`가 되었습니다. 플러그인 id(`x`)와 데이터 폴더(`~/.dsh/dsh-x`)는 그대로라 설정·로그인이 이어집니다.
+- 카드 설명 끝 문장을 "X·DeepSeek 공식 플러그인이 아니에요." / "Not an official X or DeepSeek plugin."으로 맞췄습니다.
+
 ## 0.1.0 — 2026-11-27
 
 첫 판.

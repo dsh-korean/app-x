@@ -1,4 +1,4 @@
-# X (Twitter) bundle for DSH (@lyngmn/dsh-x).
+# X (Twitter) bundle for DSH (@dsh-korean/app-x).
 # It registers eight tools:
 #   x_status    who is connected, token expiry and today's spend
 #   x_profile   a profile by handle (yours by default)
@@ -13,7 +13,7 @@
 # plugin's page; the local callback server listens on 127.0.0.1 only.
 - insert:
     - id: x
-      name: '@lyngmn/dsh-x'
+      name: '@dsh-korean/app-x/x'
       config:
         # OAuth 2.0 Client ID from console.x.com. Empty means "not connected".
         clientId: ''

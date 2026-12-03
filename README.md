@@ -1,16 +1,19 @@
-# dsh-x
+# dsh-app-x
 
 X(트위터)를 DSH 도구로 쓰는 플러그인입니다. OAuth 2.0으로 계정을 연결하면 홈 타임라인·멘션·프로필·스레드·최근 검색을 읽고, 답글이나 사진을 붙인 글을 게시할 수 있습니다. X API는 요청마다 과금하므로 **게시 전에 예상 비용을 미리보기로 보여 주고, 확인을 받은 뒤에만 전송**합니다.
 
-DeepSeek 공식 플러그인이 아닙니다.
+X·DeepSeek 공식 플러그인이 아니에요.
 
 ## 설치
 
+저장소를 받아 DSH에 붙입니다(`dsh`는 `/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh`에 있습니다).
+
 ```bash
+git clone https://github.com/dsh-korean/app-x.git ~/dsh-app-x
 dsh plugin --profile desktop add link:$HOME/dsh-app-x
 ```
 
-설치 후 DSH를 다시 시작하면 플러그인 페이지에 **X (트위터)** 카드가 생깁니다.
+설치 후 DSH를 다시 시작하면 플러그인 페이지에 **X (Twitter)** 카드가 생깁니다.
 
 ## 준비: X 앱 만들기
 
@@ -73,3 +76,13 @@ npm test
 ```
 
 테스트는 실제 X 호출 없이 HTTP·인증·비용·미리보기·카드 렌더를 확인합니다. 실제 게시 검증은 X 계정과 크레딧이 있어야 합니다.
+
+## 만든이
+
+**이영민** (LYNGMN)
+
+| 어디 | 주소 |
+|---|---|
+| GitHub | [github.com/LYNGMN](https://github.com/LYNGMN) |
+| X | [@LYNGMN](https://x.com/LYNGMN) |
+| Bluesky | [@dev.youngmin.kr](https://bsky.app/profile/dev.youngmin.kr) |

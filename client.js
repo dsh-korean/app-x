@@ -1,5 +1,5 @@
 /**
- * Browser half of the X bundle (@lyngmn/dsh-x).
+ * Browser half of the X bundle (@dsh-korean/app-x).
  *
  * One card on the Plugins page:
  * - a status line: connected handle (or "연결 필요") and this month's budget;
@@ -14,7 +14,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: '@lyngmn/dsh-x',
+  id: '@dsh-korean/app-x',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -537,7 +537,7 @@ window.__ModuleLoader__.load({
         ctx.effect(() => ctx.locale.register(NS, { ko, en }), 'x: dictionaries')
         ctx.slots.inject('plugins.bundle.config', () => ctx.slots.register({
           name: 'plugins.bundle.config',
-          key: '@lyngmn/dsh-x',
+          key: '@dsh-korean/app-x',
           locale: NS,
           inject: () => ({ credentials: ctx.remote.credentials, settings: ctx.remote.settings })
         }, LoginCard))
